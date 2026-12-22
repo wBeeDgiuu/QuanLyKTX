@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head>
+  <title>Yêu cầu hợp đồng | Quản lý KTX</title>
+</head>
+<body>
+<main>
+  <div class="page-title">
+    <svg class="ic ic-lg"><use href="#i-clipboard"/></svg>
+    <h1>Yêu cầu hợp đồng</h1>
+  </div>
+
+  <div class="card-box">
+    <h2 class="section-title">Hợp đồng hiện tại</h2>
+    <dl class="info-list">
+      <dt>Mã hợp đồng</dt><dd th:text="'#' + ${hopDong.maHopDong}">#1</dd>
+      <dt>Phòng</dt><dd th:text="${hopDong.maPhong}">A101</dd>
+      <dt>Thời hạn</dt><dd th:text="${#temporals.format(hopDong.ngayBatDau, 'dd/MM/yyyy')} + ' → ' + ${#temporals.format(hopDong.ngayKetThuc, 'dd/MM/yyyy')}">01/09/2025 → 31/08/2026</dd>
+      <dt>Trạng thái</dt><dd><span class="badge-app" th:classappend="${hopDong.badgeClass}" th:text="${hopDong.trangThai}">Hiệu lực</span></dd>
+    </dl>
+  </div>
+
+  <div class="flash flash-info" th:if="${dangChoDuyet}">
+    Bạn đang có một yêu cầu chờ Ban quản lý duyệt. Vui lòng chờ kết quả trước khi gửi yêu cầu mới.
+  </div>
+
+  <div class="card-box form-card" th:unless="${dangChoDuyet}">
+    <h2 class="section-title">Gửi yêu cầu</h2>
+    <p class="field-hint">Chọn gia hạn, hủy hợp đồng (không thuê nữa) hoặc chuyển phòng. Các mục có dấu <b class="req">*</b> là bắt buộc.</p>
+
+    <form th:action="@{/contract/request/submit}" method="post" id="requestForm">
+      <div class="field">
+        <label for="loai">Loại yêu cầu <b class="req">*</b></label>
+        <select id="loai" name="loai" required>
+          <option value="GIA_HAN">Gia hạn hợp đồng</option>
+          <option value="HUY">Hủy hợp đồng (không thuê nữa, trả phòng)</option>
+          <option value="CHUYEN_PHONG">Chuyển sang phòng khác</option>
+        </select>
+      </div>
+
+      <div class="field" id="boxGiaHan">
+        <label for="soThangGiaHan">Số tháng muốn gia hạn <b class="req">*</b></label>
+        <select id="soThangGiaHan" name="soThangGiaHan">
+          <option value="3">3 tháng</option>
+          <option value="6" selected>6 tháng</option>
+          <option value="12">12 tháng</option>
+        </select>
+      </div>
+
+      <div class="field" id="boxPhong" style="display: none;">
+        <label for="maPhongMoi">Phòng muốn chuyển đến <b class="req">*</b></label>
+        <select id="maPhongMoi" name="maPhongMoi">
+          <option value="">-- Chọn phòng còn chỗ --</option>
+          <option th:each="p : ${phongList}" th:value="${p.maPhong}"
+                  th:text="${p.tenPhong} + ' – ' + ${p.toaNha.tenToaNha} + ' (' + ${p.soNguoiHienTai} + '/' + ${p.sucChua} + ' người)'">Phòng B201</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="lyDo">Lý do <b class="req">*</b></label>
+        <textarea id="lyDo" name="lyDo" rows="4" maxlength="500" required placeholder="Nhập lý do chi tiết (bắt buộc)..."></textarea>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn-primary-app">Gửi yêu cầu</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="card-box table-wrap">
+    <h2 class="section-title" style="padding: 8px 14px 0;">Yêu cầu đã gửi</h2>
+    <table class="data-table">
+      <thead>
+      <tr><th>Ngày gửi</th><th>Loại yêu cầu</th><th>Nội dung</th><th>Lý do</th><th>Trạng thái</th><th>Phản hồi</th></tr>
+      </thead>
+      <tbody>
+      <tr th:each="y : ${yeuCauList}">
+        <td th:text="${#temporals.format(y.ngayGui, 'dd/MM/yyyy HH:mm')}">01/09/2026 08:00</td>
+        <td th:text="${y.loaiLabel}">Gia hạn hợp đồng</td>
+        <td>
+          <span th:if="${y.loai == 'GIA_HAN'}" th:text="'Thêm ' + ${y.soThangGiaHan} + ' tháng'">Thêm 6 tháng</span>
+          <span th:if="${y.loai == 'CHUYEN_PHONG'}" th:text="'Chuyển đến ' + ${y.maPhongMoi}">Chuyển đến B201</span>
+          <span th:if="${y.loai == 'HUY'}">Hủy và trả phòng</span>
+        </td>
+        <td style="max-width: 260px;" th:text="${y.lyDo}">Lý do</td>
+        <td><span class="badge-app" th:classappend="${y.badgeClass}" th:text="${y.trangThaiLabel}">Chờ duyệt</span></td>
+        <td th:text="${y.ghiChuDuyet} ?: '—'">—</td>
+      </tr>
+      <tr th:if="${#lists.isEmpty(yeuCauList)}"><td colspan="6" class="empty-row">Bạn chưa gửi yêu cầu nào.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      var loai = document.getElementById("loai");
+      if (!loai) return;
+      var boxGiaHan = document.getElementById("boxGiaHan");
+      var boxPhong = document.getElementById("boxPhong");
+      var phong = document.getElementById("maPhongMoi");
+      function capNhat() {
+        boxGiaHan.style.display = loai.value === "GIA_HAN" ? "" : "none";
+        boxPhong.style.display = loai.value === "CHUYEN_PHONG" ? "" : "none";
+        phong.required = loai.value === "CHUYEN_PHONG";
+      }
+      loai.addEventListener("change", capNhat);
+      capNhat();
+    });
+  </script>
+</main>
+</body>
+</html>

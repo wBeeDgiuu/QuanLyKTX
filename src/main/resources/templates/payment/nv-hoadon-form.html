@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>Lập hóa đơn | Quản lý KTX</title></head>
+<body>
+<main>
+  <div class="page-title">
+    <svg class="ic ic-lg"><use href="#i-wallet"/></svg>
+    <h1>Lập hóa đơn</h1>
+    <span class="spacer"></span>
+    <a class="btn-outline-app" th:href="@{/payment/nhanvien/hoadon}">← Danh sách</a>
+  </div>
+
+  <form th:action="@{/payment/nhanvien/hoadon}" th:object="${form}" method="post" class="card-box">
+    <h2 class="section-title">Thông tin chung</h2>
+    <div class="grid-2">
+      <div class="field"><label for="maSinhVien">Mã sinh viên <span class="req">*</span></label>
+        <input id="maSinhVien" type="number" th:field="*{maSinhVien}" required></div>
+      <div class="field"><label for="maHopDong">Mã hợp đồng <span class="field-hint">(không bắt buộc)</span></label>
+        <input id="maHopDong" type="number" th:field="*{maHopDong}"></div>
+      <div class="field"><label for="kyThu">Kỳ thu <span class="req">*</span> <span class="field-hint">(yyyy-MM)</span></label>
+        <input id="kyThu" type="text" th:field="*{kyThu}" placeholder="2026-11" required></div>
+      <div class="field"><label for="hanThanhToan">Hạn thanh toán <span class="req">*</span></label>
+        <input id="hanThanhToan" type="date" th:field="*{hanThanhToan}" required></div>
+    </div>
+
+    <h2 class="section-sub">Các khoản thu <span class="field-hint">(khoản nào để trống sẽ không tính)</span></h2>
+    <div class="grid-2">
+      <div class="field"><label for="tienPhong">Tiền phòng (đ)</label>
+        <input id="tienPhong" type="number" step="any" min="0" th:field="*{tienPhong}"></div>
+      <div class="field"><label for="tienWifi">Phí wifi (đ)</label>
+        <input id="tienWifi" type="number" step="any" min="0" th:field="*{tienWifi}"></div>
+      <div class="field"><label for="soDien">Số điện (kWh)</label>
+        <input id="soDien" type="number" step="any" min="0" th:field="*{soDien}"></div>
+      <div class="field"><label for="donGiaDien">Đơn giá điện (đ/kWh)</label>
+        <input id="donGiaDien" type="number" step="any" min="0" th:field="*{donGiaDien}"></div>
+      <div class="field"><label for="soNuoc">Số nước (m³)</label>
+        <input id="soNuoc" type="number" step="any" min="0" th:field="*{soNuoc}"></div>
+      <div class="field"><label for="donGiaNuoc">Đơn giá nước (đ/m³)</label>
+        <input id="donGiaNuoc" type="number" step="any" min="0" th:field="*{donGiaNuoc}"></div>
+      <div class="field"><label for="moTaKhac">Mô tả khoản khác</label>
+        <input id="moTaKhac" type="text" th:field="*{moTaKhac}" placeholder="VD: Phí vệ sinh"></div>
+      <div class="field"><label for="tienKhac">Số tiền khoản khác (đ)</label>
+        <input id="tienKhac" type="number" step="any" min="0" th:field="*{tienKhac}"></div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn-primary-app">Lập hóa đơn</button>
+      <a class="btn-outline-app" style="padding:11px 22px;" th:href="@{/payment/nhanvien/hoadon}">Hủy</a>
+    </div>
+  </form>
+</main>
+</body>
+</html>

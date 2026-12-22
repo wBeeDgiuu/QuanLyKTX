@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head>
+  <title>Đăng ký ký túc xá | Quản lý KTX</title>
+</head>
+<body>
+<main>
+  <div class="page-title">
+    <svg class="ic ic-lg"><use href="#i-clipboard"/></svg>
+    <h1 th:text="${editId != null} ? 'Cập nhật hồ sơ đăng ký' : 'Đăng ký ký túc xá'">Đăng ký ký túc xá</h1>
+  </div>
+
+  <!-- Thông báo kết quả / tiến độ của hồ sơ mới nhất -->
+  <div class="flash flash-info" th:if="${editId == null and !#lists.isEmpty(donList)}">
+    <strong th:text="'Hồ sơ #' + ${donList[0].maDon} + ' (' + ${donList[0].trangThaiLabel} + '):'">Hồ sơ #1:</strong>
+    <span th:text="${donList[0].thongBao}">Thông báo.</span>
+    <a th:href="@{/registration/{id}(id=${donList[0].maDon})}">Xem chi tiết</a>
+  </div>
+
+  <!-- Chưa được gửi hồ sơ mới -->
+  <div class="flash flash-info" th:if="${lyDoKhongDangKy != null}" th:text="${lyDoKhongDangKy}">Lý do.</div>
+
+  <!-- ====== Biểu mẫu đăng ký / chỉnh sửa ====== -->
+  <div class="card-box" th:if="${editId != null or lyDoKhongDangKy == null}">
+    <h2 class="section-title" th:text="${editId != null} ? 'Chỉnh sửa hồ sơ #' + ${editId} : 'Biểu mẫu đăng ký lưu trú'">Biểu mẫu đăng ký lưu trú</h2>
+    <p class="field-hint">Các mục có dấu <b class="req">*</b> là bắt buộc. Họ tên và mã sinh viên lấy từ tài khoản của bạn.</p>
+
+    <form th:action="${editId != null} ? @{/registration/{id}/update(id=${editId})} : @{/registration/submit}"
+          th:object="${form}" method="post" novalidate>
+
+      <div class="grid-2">
+        <div class="field">
+          <label>Mã sinh viên</label>
+          <input type="text" th:value="${sinhVien.maSoSinhVien}" readonly>
+        </div>
+        <div class="field">
+          <label>Họ và tên</label>
+          <input type="text" th:value="${sinhVien.hoTen}" readonly>
+        </div>
+        <div class="field">
+          <label for="lop">Lớp <b class="req">*</b></label>
+          <input type="text" id="lop" th:field="*{lop}" placeholder="15DHTH01" th:errorclass="is-invalid">
+          <div class="field-error" th:if="${#fields.hasErrors('lop')}" th:errors="*{lop}"></div>
+        </div>
+        <div class="field">
+          <label for="khoa">Khoa <b class="req">*</b></label>
+          <input type="text" id="khoa" th:field="*{khoa}" placeholder="Công nghệ thông tin" th:errorclass="is-invalid">
+          <div class="field-error" th:if="${#fields.hasErrors('khoa')}" th:errors="*{khoa}"></div>
+        </div>
+        <div class="field">
+          <label for="email">Email <b class="req">*</b></label>
+          <input type="email" id="email" th:field="*{email}" placeholder="ban@example.com" th:errorclass="is-invalid">
+          <div class="field-error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></div>
+        </div>
+        <div class="field">
+          <label for="soDienThoai">Số điện thoại <b class="req">*</b></label>
+          <input type="text" id="soDienThoai" th:field="*{soDienThoai}" placeholder="0900000000" th:errorclass="is-invalid">
+          <div class="field-error" th:if="${#fields.hasErrors('soDienThoai')}" th:errors="*{soDienThoai}"></div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="diaChi">Địa chỉ thường trú</label>
+        <input type="text" id="diaChi" th:field="*{diaChi}" placeholder="Số nhà, đường, phường/xã, tỉnh/thành" th:errorclass="is-invalid">
+        <div class="field-error" th:if="${#fields.hasErrors('diaChi')}" th:errors="*{diaChi}"></div>
+      </div>
+
+      <h3 class="section-sub">Thời gian lưu trú</h3>
+      <div class="grid-2">
+        <div class="field">
+          <label for="ngayBatDau">Từ ngày <b class="req">*</b></label>
+          <input type="date" id="ngayBatDau" th:field="*{ngayBatDau}" th:errorclass="is-invalid">
+          <div class="field-error" th:if="${#fields.hasErrors('ngayBatDau')}" th:errors="*{ngayBatDau}"></div>
+        </div>
+        <div class="field">
+          <label for="ngayKetThuc">Đến ngày <b class="req">*</b></label>
+          <input type="date" id="ngayKetThuc" th:field="*{ngayKetThuc}" th:errorclass="is-invalid">
+          <div class="field-error" th:if="${#fields.hasErrors('ngayKetThuc')}" th:errors="*{ngayKetThuc}"></div>
+        </div>
+      </div>
+
+      <h3 class="section-sub">Nguyện vọng</h3>
+      <div class="grid-2">
+        <div class="field">
+          <label for="maLoaiPhong">Loại phòng mong muốn</label>
+          <select id="maLoaiPhong" th:field="*{maLoaiPhong}" th:errorclass="is-invalid">
+            <option value="">-- Không yêu cầu --</option>
+            <option th:each="lp : ${loaiPhongList}" th:value="${lp.maLoaiPhong}"
+                    th:text="${lp.tenLoai} + ' (' + ${lp.sucChua} + ' người)'">Phòng 4 người</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="maToaNha">Tòa nhà mong muốn</label>
+          <select id="maToaNha" th:field="*{maToaNha}" th:errorclass="is-invalid">
+            <option value="">-- Không yêu cầu --</option>
+            <option th:each="t : ${toaNhaList}" th:value="${t.maToaNha}" th:text="${t.tenToaNha}">Tòa A</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="nguyenVong">Ghi chú / nguyện vọng khác</label>
+        <textarea id="nguyenVong" th:field="*{nguyenVong}" rows="3" maxlength="500"
+                  placeholder="VD: muốn ở cùng bạn cùng lớp, cần tầng thấp..." th:errorclass="is-invalid"></textarea>
+        <div class="field-error" th:if="${#fields.hasErrors('nguyenVong')}" th:errors="*{nguyenVong}"></div>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn-primary-app" th:text="${editId != null} ? 'Lưu thay đổi' : 'Gửi hồ sơ đăng ký'">Gửi hồ sơ đăng ký</button>
+        <a class="btn-outline-app" th:if="${editId != null}" th:href="@{/registration/{id}(id=${editId})}">Hủy chỉnh sửa</a>
+      </div>
+    </form>
+  </div>
+
+  <!-- ====== Hồ sơ của tôi ====== -->
+  <div class="card-box table-wrap" th:if="${editId == null}">
+    <h2 class="section-title" style="padding: 8px 14px 0;">Hồ sơ đăng ký của tôi</h2>
+    <table class="data-table">
+      <thead>
+        <tr><th>Mã hồ sơ</th><th>Ngày gửi</th><th>Thời gian lưu trú</th><th>Nguyện vọng phòng</th><th>Trạng thái</th><th class="col-actions">Thao tác</th></tr>
+      </thead>
+      <tbody>
+        <tr th:each="d : ${donList}">
+          <td><strong th:text="'#' + ${d.maDon}">#1</strong></td>
+          <td th:text="${#temporals.format(d.ngayGui, 'dd/MM/yyyy HH:mm')}">01/09/2026 08:00</td>
+          <td th:text="${#temporals.format(d.ngayBatDau, 'dd/MM/yyyy')} + ' → ' + ${#temporals.format(d.ngayKetThuc, 'dd/MM/yyyy')}">01/09/2026 → 31/12/2026</td>
+          <td th:text="${(d.loaiPhong != null ? d.loaiPhong.tenLoai : 'Không yêu cầu') + (d.toaNha != null ? ' – ' + d.toaNha.tenToaNha : '')}">Không yêu cầu</td>
+          <td><span class="badge-app" th:classappend="${d.badgeClass}" th:text="${d.trangThaiLabel}">Chờ kiểm tra</span></td>
+          <td class="col-actions"><a class="btn-outline-app" th:href="@{/registration/{id}(id=${d.maDon})}">Xem</a></td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(donList)}"><td colspan="6" class="empty-row">Bạn chưa gửi hồ sơ đăng ký nào.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    var bd = document.getElementById("ngayBatDau");
+    var kt = document.getElementById("ngayKetThuc");
+    if (!bd || !kt) return;
+
+    var today = new Date().toISOString().split("T")[0];
+    bd.setAttribute("min", today);
+
+    function capNhatMinKetThuc() {
+      if (!bd.value) {
+        kt.setAttribute("min", today);
+        return;
+      }
+      var d = new Date(bd.value + "T00:00:00");
+      d.setMonth(d.getMonth() + 1);
+      var minKt = d.toISOString().split("T")[0];
+      kt.setAttribute("min", minKt);
+      if (kt.value && kt.value < minKt) {
+        kt.value = minKt;
+      }
+    }
+    bd.addEventListener("change", capNhatMinKetThuc);
+    capNhatMinKetThuc();
+  });
+</script>
+
+</body>
+</html>

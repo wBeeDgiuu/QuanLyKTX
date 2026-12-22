@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head>
+  <title>Duyệt đăng ký | Quản lý KTX</title>
+</head>
+<body>
+<main>
+  <div class="page-title">
+    <svg class="ic ic-lg"><use href="#i-clipboard"/></svg>
+    <h1>Duyệt đăng ký ký túc xá</h1>
+  </div>
+
+  <!-- Thống kê nhanh theo trạng thái (bấm để lọc) -->
+  <div class="stat-row" style="margin-top: 0; margin-bottom: 16px;">
+    <a class="stat-card" th:each="o : ${trangThaiOptions}" th:href="@{/registration(status=${o.key})}"
+       th:classappend="${status == o.key} ? 'stat-active'">
+      <span class="stat-num" th:text="${thongKe[o.key]}">0</span><span th:text="${o.value}">Chờ kiểm tra</span>
+    </a>
+  </div>
+
+  <form class="card-box toolbar" method="get" th:action="@{/registration}">
+    <input type="text" name="q" th:value="${q}" placeholder="Tìm theo họ tên hoặc mã sinh viên...">
+    <select name="status">
+      <option value="">Tất cả trạng thái</option>
+      <option th:each="o : ${trangThaiOptions}" th:value="${o.key}" th:text="${o.value}"
+              th:selected="${status == o.key}">Chờ kiểm tra</option>
+    </select>
+    <button type="submit" class="btn-primary-app">Lọc</button>
+    <a class="btn-outline-app" th:href="@{/registration}">Xóa lọc</a>
+  </form>
+
+  <div class="card-box table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th>Mã hồ sơ</th><th>MSSV</th><th>Họ và tên</th><th>Lớp</th><th>Thời gian lưu trú</th><th>Nguyện vọng</th><th>Ngày gửi</th><th>Trạng thái</th><th class="col-actions">Thao tác</th></tr>
+      </thead>
+      <tbody>
+        <tr th:each="d : ${donList}">
+          <td><strong th:text="'#' + ${d.maDon}">#1</strong></td>
+          <td th:text="${d.sinhVien.maSoSinhVien}">2001240001</td>
+          <td><strong th:text="${d.sinhVien.hoTen}">Nguyễn Văn An</strong></td>
+          <td th:text="${d.sinhVien.lop} ?: '—'">15DHTH01</td>
+          <td th:text="${#temporals.format(d.ngayBatDau, 'dd/MM/yyyy')} + ' → ' + ${#temporals.format(d.ngayKetThuc, 'dd/MM/yyyy')}">01/09/2026 → 31/12/2026</td>
+          <td th:text="${(d.loaiPhong != null ? d.loaiPhong.tenLoai : 'Không yêu cầu') + (d.toaNha != null ? ' – ' + d.toaNha.tenToaNha : '')}">Không yêu cầu</td>
+          <td th:text="${#temporals.format(d.ngayGui, 'dd/MM/yyyy HH:mm')}">01/09/2026 08:00</td>
+          <td><span class="badge-app" th:classappend="${d.badgeClass}" th:text="${d.trangThaiLabel}">Chờ kiểm tra</span></td>
+          <td class="col-actions"><a class="btn-outline-app" th:href="@{/registration/{id}(id=${d.maDon})}">Xem / xử lý</a></td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(donList)}"><td colspan="9" class="empty-row">Không có hồ sơ nào phù hợp.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+</body>
+</html>

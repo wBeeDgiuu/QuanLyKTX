@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>Biên lai của tôi | Quản lý KTX</title></head>
+<body>
+<main>
+  <div class="page-title">
+    <svg class="ic ic-lg"><use href="#i-file"/></svg>
+    <h1>Biên lai của tôi</h1>
+    <span class="spacer"></span>
+    <a class="btn-outline-app" th:href="@{/payment/sinhvien/hoadon}">← Hóa đơn của tôi</a>
+  </div>
+  <div class="card-box table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Số biên lai</th><th>Ngày lập</th><th>Hóa đơn</th><th class="money">Số tiền</th><th class="col-actions"></th></tr></thead>
+      <tbody>
+      <tr th:each="b : ${bienLais}">
+        <td><strong th:text="'#' + ${b.maBienLai}">#1</strong></td>
+        <td th:text="${#temporals.format(b.ngayLap, 'dd/MM/yyyy HH:mm')}">01/11/2026 09:00</td>
+        <td th:text="'#' + ${b.hoaDon.maHoaDon} + ' · kỳ ' + ${b.hoaDon.kyThu}">#1</td>
+        <td class="money" th:text="${#numbers.formatDecimal(b.soTien, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</td>
+        <td class="col-actions"><a class="btn-outline-app" th:href="@{/payment/sinhvien/bienlai/{id}(id=${b.thanhToan.maThanhToan})}">Xem</a></td>
+      </tr>
+      <tr th:if="${#lists.isEmpty(bienLais)}"><td colspan="5" class="empty-row">Chưa có biên lai.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+</body>
+</html>

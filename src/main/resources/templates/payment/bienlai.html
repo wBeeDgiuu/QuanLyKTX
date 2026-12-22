@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>Biên lai | Quản lý KTX</title></head>
+<body>
+<main>
+  <div class="page-title no-print">
+    <svg class="ic ic-lg"><use href="#i-file"/></svg>
+    <h1>Biên lai thu tiền</h1>
+    <span class="spacer"></span>
+    <a class="btn-outline-app" th:href="${quayLai}">← Quay lại</a>
+  </div>
+  <div class="card-box receipt">
+    <h2>BIÊN LAI THU TIỀN</h2>
+    <div class="sub">Số <strong th:text="'#' + ${bienLai.maBienLai}">#1</strong></div>
+    <dl class="info-list">
+      <dt>Ngày lập</dt><dd th:text="${#temporals.format(bienLai.ngayLap, 'dd/MM/yyyy HH:mm')}">01/11/2026 09:00</dd>
+      <dt>Sinh viên</dt><dd th:text="${tenSv[bienLai.hoaDon.maSinhVien]} ?: '—'">Nguyễn Văn An</dd>
+      <dt>Hóa đơn</dt><dd th:text="'#' + ${bienLai.hoaDon.maHoaDon} + ' · kỳ ' + ${bienLai.hoaDon.kyThu}">#1</dd>
+      <dt>Phương thức</dt><dd th:text="${bienLai.thanhToan.phuongThuc.nhan}">Tiền mặt</dd>
+      <dt>Mã xác nhận</dt><dd th:text="${bienLai.thanhToan.nguoiXacNhan != null ? 'NV #' + bienLai.thanhToan.nguoiXacNhan : '—'}">NV #3</dd>
+    </dl>
+    <div class="amount"><span>Số tiền</span><span th:text="${#numbers.formatDecimal(bienLai.soTien, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</span></div>
+    <div class="form-actions no-print" style="margin-top:20px;justify-content:center;">
+      <button type="button" class="btn-primary-app" onclick="window.print()">In biên lai</button>
+    </div>
+  </div>
+</main>
+</body>
+</html>

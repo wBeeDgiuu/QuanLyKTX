@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>Hóa đơn của tôi | Quản lý KTX</title></head>
+<body>
+<main>
+  <div class="page-title">
+    <svg class="ic ic-lg"><use href="#i-wallet"/></svg>
+    <h1>Hóa đơn của tôi</h1>
+    <span class="spacer"></span>
+    <a class="btn-outline-app" th:href="@{/payment/sinhvien/bienlai}">Xem biên lai</a>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi"><small>Tổng phải trả</small><strong th:text="${#numbers.formatDecimal(thongKe.tongPhaiThu, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</strong></div>
+    <div class="kpi kpi-success"><small>Đã thanh toán</small><strong th:text="${#numbers.formatDecimal(thongKe.daThu, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</strong></div>
+    <div class="kpi kpi-danger"><small>Còn nợ</small><strong th:text="${#numbers.formatDecimal(thongKe.conNo, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</strong></div>
+    <div class="kpi kpi-warning"><small>Hóa đơn quá hạn</small><strong th:text="${thongKe.soQuaHan}">0</strong></div>
+  </div>
+
+  <div class="empty-full" th:if="${#lists.isEmpty(hoaDons)}">
+    <svg class="ic ic-xl"><use href="#i-wallet"/></svg>
+    <h2>Bạn chưa có hóa đơn nào</h2>
+    <p>Hóa đơn tiền phòng, điện nước sẽ xuất hiện tại đây sau khi nhân viên thu phí lập cho bạn.</p>
+  </div>
+
+  <div class="card-box table-wrap" th:unless="${#lists.isEmpty(hoaDons)}">
+    <table class="data-table">
+      <thead><tr><th>Mã HĐ</th><th>Kỳ thu</th><th>Hạn thanh toán</th><th class="money">Tổng tiền</th><th>Trạng thái</th><th class="col-actions">Thao tác</th></tr></thead>
+      <tbody>
+      <tr th:each="h : ${hoaDons}">
+        <td><strong th:text="'#' + ${h.maHoaDon}">#1</strong></td>
+        <td th:text="${h.kyThu}">2026-11</td>
+        <td>
+          <span th:text="${#temporals.format(h.hanThanhToan, 'dd/MM/yyyy')}">20/11/2026</span>
+          <span class="hint-due"
+                th:if="${(h.trangThai.name() == 'CHUA_THANH_TOAN' or h.trangThai.name() == 'MOT_PHAN') and !h.hanThanhToan.isBefore(homNay) and !h.hanThanhToan.isAfter(sapDenHan)}"
+                th:text="'Sắp đến hạn (còn ' + ${h.hanThanhToan.toEpochDay() - homNay.toEpochDay()} + ' ngày)'">Sắp đến hạn</span>
+        </td>
+        <td class="money" th:text="${#numbers.formatDecimal(h.tongTien, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</td>
+        <td><span class="badge-app" th:classappend="${h.trangThai.badgeClass}" th:text="${h.trangThai.nhan}">Chưa thanh toán</span></td>
+        <td class="col-actions"><a class="btn-outline-app" th:href="@{/payment/sinhvien/hoadon/{id}(id=${h.maHoaDon})}"
+             th:text="${h.trangThai.name() == 'DA_THANH_TOAN' or h.trangThai.name() == 'DA_HUY'} ? 'Xem' : 'Xem / thanh toán'">Xem</a></td>
+      </tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+</body>
+</html>

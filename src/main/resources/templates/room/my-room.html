@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head>
+  <title>Phòng của tôi | Quản lý KTX</title>
+</head>
+<body>
+<main>
+  <div class="page-title">
+    <svg class="ic ic-lg"><use href="#i-building"/></svg>
+    <h1>Phòng của tôi</h1>
+  </div>
+
+  <!-- Chưa được bố trí phòng: nội dung chiếm trọn khung, không bo góc -->
+  <div class="empty-full" th:if="${phongCuaToi == null}">
+    <svg class="ic ic-xl"><use href="#i-building"/></svg>
+    <h2>Bạn chưa được bố trí phòng</h2>
+    <p>Hồ sơ đăng ký của bạn đang được xử lý. Sau khi hồ sơ được phê duyệt, nhân viên quản lý sẽ bố trí phòng cho bạn.</p>
+    <a class="btn-primary-app" th:href="@{/registration}">Xem hồ sơ đăng ký KTX</a>
+  </div>
+
+  <!-- Đã có phòng -->
+  <th:block th:if="${phongCuaToi != null}">
+    <div class="card-box">
+      <h2 class="section-title">Thông tin phòng đang ở</h2>
+      <dl class="info-list">
+        <dt>Phòng</dt><dd th:text="${phongCuaToi.phanBo.phong.tenPhong} + ' (' + ${phongCuaToi.phanBo.phong.maPhong} + ')'">Phòng A101 (A101)</dd>
+        <dt>Tòa nhà</dt><dd th:text="${phongCuaToi.phanBo.phong.toaNha != null} ? ${phongCuaToi.phanBo.phong.toaNha.tenToaNha} : '—'">Tòa A</dd>
+        <dt>Loại phòng</dt><dd th:text="${phongCuaToi.phanBo.phong.loaiPhong != null} ? ${phongCuaToi.phanBo.phong.loaiPhong.tenLoai} : '—'">Phòng 4 người</dd>
+        <dt>Số người đang ở</dt><dd th:text="${phongCuaToi.phanBo.phong.soNguoiHienTai} + ' / ' + ${phongCuaToi.phanBo.phong.sucChua}">1 / 4</dd>
+        <dt>Ngày vào ở</dt><dd th:text="${#temporals.format(phongCuaToi.phanBo.ngayVao, 'dd/MM/yyyy')}">01/09/2026</dd>
+      </dl>
+    </div>
+
+    <div class="card-box table-wrap">
+      <h2 class="section-title" style="padding: 8px 14px 0;">Bạn cùng phòng</h2>
+      <table class="data-table">
+        <thead><tr><th>MSSV</th><th>Họ và tên</th><th>Lớp</th><th>Khoa</th></tr></thead>
+        <tbody>
+          <tr th:each="b : ${phongCuaToi.banCungPhong}">
+            <td th:text="${b.maSoSinhVien}">2001240002</td>
+            <td><strong th:text="${b.hoTen}">Trần Văn Bình</strong></td>
+            <td th:text="${b.lop} ?: '—'">15DHTH01</td>
+            <td th:text="${b.khoa} ?: '—'">CNTT</td>
+          </tr>
+          <tr th:if="${#lists.isEmpty(phongCuaToi.banCungPhong)}"><td colspan="4" class="empty-row">Hiện chưa có bạn cùng phòng.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </th:block>
+</main>
+</body>
+</html>

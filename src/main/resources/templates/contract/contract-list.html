@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head>
+  <title>Hợp đồng | Quản lý KTX</title>
+</head>
+<body>
+<main>
+  <div class="page-title">
+    <svg class="ic ic-lg"><use href="#i-file"/></svg>
+    <h1 th:text="${laSinhVien} ? 'Hợp đồng của tôi' : (${laBanQuanLy} ? 'Duyệt hợp đồng' : 'Quản lý hợp đồng')">Quản lý hợp đồng</h1>
+  </div>
+
+  <!-- ===================== SINH VIÊN ===================== -->
+  <th:block th:if="${laSinhVien}">
+    <!-- Nhắc: có hợp đồng đang chờ sinh viên xác nhận -->
+    <div class="flash flash-info" th:each="r : ${listHopDong}" th:if="${r.hopDong.choSinhVien}">
+      <strong th:text="'Hợp đồng #' + ${r.hopDong.maHopDong} + ' đang chờ ý kiến của bạn.'">Hợp đồng đang chờ ý kiến của bạn.</strong>
+      Bạn có thể đồng ý ký hoặc đề nghị sửa đổi kèm lý do.
+      <a th:href="@{/contract/detail/{id}(id=${r.hopDong.maHopDong})}">Xem và cho ý kiến</a>
+    </div>
+
+    <!-- Chưa có hợp đồng: nội dung chiếm trọn khung, không bo góc -->
+    <div class="empty-full" th:if="${#lists.isEmpty(listHopDong)}">
+      <svg class="ic ic-xl"><use href="#i-file"/></svg>
+      <h2>Bạn chưa có hợp đồng lưu trú</h2>
+      <p>Sau khi được bố trí phòng, nhân viên quản lý sẽ soạn hợp đồng và gửi xuống cho bạn xem xét tại đây (đồng ý ký hoặc đề nghị sửa đổi).
+        Khi hợp đồng có hiệu lực, bạn sẽ có thêm mục gia hạn, hủy hợp đồng hoặc chuyển phòng.</p>
+      <a class="btn-primary-app" th:href="@{/registration}">Xem hồ sơ đăng ký KTX</a>
+    </div>
+
+    <div class="card-box table-wrap" th:unless="${#lists.isEmpty(listHopDong)}">
+      <table class="data-table">
+        <thead>
+        <tr><th>Mã HĐ</th><th>Phòng</th><th>Thời hạn</th><th>Giá thuê</th><th>Trạng thái</th><th class="col-actions">Thao tác</th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="r : ${listHopDong}">
+          <td><strong th:text="'#' + ${r.hopDong.maHopDong}">#1</strong></td>
+          <td th:text="${r.hopDong.maPhong}">A101</td>
+          <td th:text="${#temporals.format(r.hopDong.ngayBatDau, 'dd/MM/yyyy')} + ' → ' + ${#temporals.format(r.hopDong.ngayKetThuc, 'dd/MM/yyyy')}">01/09/2025 → 31/08/2026</td>
+          <td th:text="${#numbers.formatDecimal(r.hopDong.giaThue, 0, 'COMMA', 0, 'POINT') + ' đ'}">3,500,000 đ</td>
+          <td><span class="badge-app" th:classappend="${r.hopDong.badgeClass}" th:text="${r.hopDong.trangThai}">Hiệu lực</span></td>
+          <td class="col-actions">
+            <a class="btn-outline-app" th:href="@{/contract/detail/{id}(id=${r.hopDong.maHopDong})}"
+               th:text="${r.hopDong.choSinhVien} ? 'Xem và cho ý kiến' : 'Xem'">Xem</a>
+          </td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </th:block>
+
+  <!-- ===================== BAN QUẢN LÝ: yêu cầu chờ duyệt ===================== -->
+  <div class="card-box table-wrap" th:if="${laBanQuanLy}">
+    <h2 class="section-title" style="padding: 8px 14px 0;">Yêu cầu của sinh viên chờ duyệt</h2>
+    <table class="data-table">
+      <thead>
+      <tr><th>Sinh viên</th><th>Hợp đồng</th><th>Loại yêu cầu</th><th>Nội dung</th><th>Lý do của sinh viên</th><th class="col-actions">Quyết định</th></tr>
+      </thead>
+      <tbody>
+      <tr th:each="y : ${yeuCauChoDuyet}">
+        <td><strong th:text="${y.tenSinhVien}">Nguyễn Văn An</strong><br><small th:text="${y.maSoSinhVien}">2001240001</small></td>
+        <td th:text="'#' + ${y.yeuCau.maHopDong} + ' – ' + ${y.maPhong}">#1 – A101</td>
+        <td th:text="${y.yeuCau.loaiLabel}">Gia hạn hợp đồng</td>
+        <td>
+          <span th:if="${y.yeuCau.loai == 'GIA_HAN'}" th:text="'Thêm ' + ${y.yeuCau.soThangGiaHan} + ' tháng'">Thêm 6 tháng</span>
+          <span th:if="${y.yeuCau.loai == 'CHUYEN_PHONG'}" th:text="'Chuyển đến ' + ${y.yeuCau.maPhongMoi}">Chuyển đến B201</span>
+          <span th:if="${y.yeuCau.loai == 'HUY'}">Hủy và trả phòng</span>
+        </td>
+        <td style="max-width: 260px;" th:text="${y.yeuCau.lyDo}">Lý do</td>
+        <td class="col-actions">
+          <form class="inline-form" th:action="@{/contract/request/{id}/approve(id=${y.yeuCau.maYeuCau})}" method="post"
+                onsubmit="return confirm('Duyệt yêu cầu này?');">
+            <button type="submit" class="btn-primary-app" style="padding: 7px 14px; font-size: 13px;">Duyệt</button>
+          </form>
+          <form class="inline-form" th:action="@{/contract/request/{id}/reject(id=${y.yeuCau.maYeuCau})}" method="post"
+                style="display: inline-flex; gap: 6px; margin-left: 6px;">
+            <input type="text" name="lyDo" required maxlength="500" placeholder="Lý do từ chối (bắt buộc)"
+                   style="padding: 7px 10px; border: 1.5px solid var(--border); border-radius: 9px; font: inherit; font-size: 13px; width: 200px;">
+            <button type="submit" class="btn-outline-app btn-outline-danger">Từ chối</button>
+          </form>
+        </td>
+      </tr>
+      <tr th:if="${#lists.isEmpty(yeuCauChoDuyet)}"><td colspan="6" class="empty-row">Không có yêu cầu nào đang chờ duyệt.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ===================== NHÂN VIÊN QUẢN LÝ / BAN QUẢN LÝ ===================== -->
+  <th:block th:unless="${laSinhVien}">
+    <div class="card-box toolbar">
+      <form th:action="@{/contract}" method="get" style="display: flex; gap: 10px; flex: 1; min-width: 280px; margin: 0;">
+        <input type="text" name="keyword" th:value="${keyword}" placeholder="Tìm mã hợp đồng, sinh viên, phòng, trạng thái...">
+        <button type="submit" class="btn-outline-app">Tìm</button>
+      </form>
+      <!-- Chỉ Nhân viên quản lý được lập hợp đồng -->
+      <a class="btn-primary-app" th:if="${laNvQuanLy}" th:href="@{/contract/new}">+ Soạn hợp đồng mới</a>
+    </div>
+
+    <!-- Nhân viên quản lý: sinh viên đang lưu trú nhưng chưa có hợp đồng -->
+    <div class="card-box table-wrap" th:if="${laNvQuanLy}">
+      <h2 class="section-title" style="padding: 8px 14px 0;"
+          th:text="'Sinh viên chưa có hợp đồng (' + ${#lists.size(ungVienList)} + ')'">Sinh viên chưa có hợp đồng</h2>
+      <table class="data-table">
+        <thead><tr><th>Sinh viên</th><th>Phòng</th><th>Ngày vào ở</th><th class="col-actions">Thao tác</th></tr></thead>
+        <tbody>
+        <tr th:each="u : ${ungVienList}">
+          <td><strong th:text="${u.sinhVien.hoTen}">Nguyễn Văn An</strong><br><small th:text="${u.sinhVien.maSoSinhVien}">2001240001</small></td>
+          <td th:text="${u.tenPhong} ?: ${u.maPhong}">A101</td>
+          <td th:text="${u.ngayBatDau != null} ? ${#temporals.format(u.ngayBatDau, 'dd/MM/yyyy')} : '—'">01/09/2025</td>
+          <td class="col-actions">
+            <a class="btn-primary-app" style="padding: 7px 14px; font-size: 13px;"
+               th:href="@{/contract/new(sv=${u.sinhVien.maSinhVien})}">Soạn hợp đồng</a>
+          </td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(ungVienList)}"><td colspan="4" class="empty-row">Không có sinh viên nào đang chờ lập hợp đồng.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card-box table-wrap">
+      <h2 class="section-title" style="padding: 8px 14px 0;" th:text="${laBanQuanLy} ? 'Danh sách hợp đồng' : 'Hợp đồng lưu trú'">Hợp đồng lưu trú</h2>
+      <table class="data-table">
+        <thead>
+        <tr><th>Mã HĐ</th><th>Sinh viên</th><th>Phòng</th><th>Thời hạn</th><th>Giá thuê</th><th>Trạng thái</th><th class="col-actions">Thao tác</th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="r : ${listHopDong}">
+          <td><strong th:text="'#' + ${r.hopDong.maHopDong}">#1</strong></td>
+          <td><strong th:text="${r.tenSinhVien}">Nguyễn Văn An</strong><br><small th:text="${r.maSoSinhVien}">2001240001</small></td>
+          <td th:text="${r.hopDong.maPhong}">A101</td>
+          <td th:text="${#temporals.format(r.hopDong.ngayBatDau, 'dd/MM/yyyy')} + ' → ' + ${#temporals.format(r.hopDong.ngayKetThuc, 'dd/MM/yyyy')}">01/09/2025 → 31/08/2026</td>
+          <td th:text="${#numbers.formatDecimal(r.hopDong.giaThue, 0, 'COMMA', 0, 'POINT') + ' đ'}">3,500,000 đ</td>
+          <td><span class="badge-app" th:classappend="${r.hopDong.badgeClass}" th:text="${r.hopDong.trangThai}">Hiệu lực</span></td>
+          <td class="col-actions">
+            <a class="btn-outline-app" th:href="@{/contract/detail/{id}(id=${r.hopDong.maHopDong})}"
+               th:text="${laBanQuanLy and r.hopDong.choDuyet} ? 'Xem và duyệt' : (${laNvQuanLy and r.hopDong.sinhVienDongY} ? 'Lập chính thức' : 'Chi tiết')">Chi tiết</a>
+            <a class="btn-outline-app" th:if="${laNvQuanLy and r.hopDong.choPhepSua}"
+               th:href="@{/contract/edit/{id}(id=${r.hopDong.maHopDong})}" th:text="${r.hopDong.sinhVienDeNghiSua} ? 'Sửa theo đề nghị' : 'Sửa'">Sửa</a>
+            <th:block th:if="${laNvQuanLy and r.hopDong.choPhepXoa}">
+              <form class="inline-form" th:action="@{/contract/delete/{id}(id=${r.hopDong.maHopDong})}" method="post"
+                    onsubmit="return confirm('Bạn có chắc chắn muốn xóa hợp đồng này không?');">
+                <button type="submit" class="btn-outline-app btn-outline-danger">Xóa</button>
+              </form>
+            </th:block>
+          </td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(listHopDong)}"><td colspan="7" class="empty-row">Không có hợp đồng nào.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </th:block>
+</main>
+</body>
+</html>

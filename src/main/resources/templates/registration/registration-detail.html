@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head>
+  <title>Chi tiết hồ sơ đăng ký | Quản lý KTX</title>
+</head>
+<body>
+<main>
+  <div class="page-title">
+    <svg class="ic ic-lg"><use href="#i-clipboard"/></svg>
+    <h1 th:text="'Hồ sơ đăng ký #' + ${don.maDon}">Hồ sơ đăng ký #1</h1>
+    <span class="spacer"></span>
+    <a class="btn-outline-app" th:href="@{/registration}">← Quay lại</a>
+  </div>
+
+  <!-- Thông báo kết quả cho sinh viên -->
+  <div class="flash flash-info" th:if="${laSinhVien}" th:text="${don.thongBao}">Thông báo.</div>
+
+  <div class="card-box">
+    <h2 class="section-title">Thông tin hồ sơ</h2>
+    <dl class="info-list">
+      <dt>Trạng thái</dt>
+      <dd><span class="badge-app" th:classappend="${don.badgeClass}" th:text="${don.trangThaiLabel}">Chờ kiểm tra</span></dd>
+      <dt>Mã sinh viên</dt><dd th:text="${don.sinhVien.maSoSinhVien}">2001240001</dd>
+      <dt>Họ và tên</dt><dd th:text="${don.sinhVien.hoTen}">Nguyễn Văn An</dd>
+      <dt>Lớp</dt><dd th:text="${don.sinhVien.lop} ?: '—'">15DHTH01</dd>
+      <dt>Khoa</dt><dd th:text="${don.sinhVien.khoa} ?: '—'">Công nghệ thông tin</dd>
+      <dt>Email</dt><dd th:text="${don.sinhVien.email} ?: '—'">an@example.com</dd>
+      <dt>Số điện thoại</dt><dd th:text="${don.sinhVien.soDienThoai} ?: '—'">0900000001</dd>
+      <dt>Địa chỉ</dt><dd th:text="${don.sinhVien.diaChi} ?: '—'">—</dd>
+      <dt>Thời gian lưu trú</dt>
+      <dd th:text="${#temporals.format(don.ngayBatDau, 'dd/MM/yyyy')} + ' → ' + ${#temporals.format(don.ngayKetThuc, 'dd/MM/yyyy')}">01/09/2026 → 31/12/2026</dd>
+      <dt>Loại phòng mong muốn</dt><dd th:text="${don.loaiPhong != null} ? ${don.loaiPhong.tenLoai} : 'Không yêu cầu'">Không yêu cầu</dd>
+      <dt>Tòa nhà mong muốn</dt><dd th:text="${don.toaNha != null} ? ${don.toaNha.tenToaNha} : 'Không yêu cầu'">Không yêu cầu</dd>
+      <dt>Ghi chú nguyện vọng</dt><dd th:text="${don.nguyenVong} ?: '—'">—</dd>
+      <dt>Ngày gửi</dt><dd th:text="${#temporals.format(don.ngayGui, 'dd/MM/yyyy HH:mm')}">01/09/2026 08:00</dd>
+      <dt th:if="${don.ghiChuXuLy != null}">Ghi chú xử lý</dt>
+      <dd th:if="${don.ghiChuXuLy != null}" th:text="${don.ghiChuXuLy}">Ghi chú</dd>
+    </dl>
+
+    <!-- ====== Sinh viên: sửa / hủy ====== -->
+    <div class="form-actions" th:if="${canEdit or canCancel}">
+      <a class="btn-primary-app" th:if="${canEdit}" th:href="@{/registration/{id}/edit(id=${don.maDon})}"
+         th:text="${don.trangThai == 'CAN_BO_SUNG'} ? 'Bổ sung hồ sơ' : 'Chỉnh sửa hồ sơ'">Chỉnh sửa hồ sơ</a>
+      <form th:if="${canCancel}" th:action="@{/registration/{id}/cancel(id=${don.maDon})}" method="post" class="inline-form"
+            onsubmit="return confirm('Bạn có chắc muốn hủy hồ sơ đăng ký này không?');">
+        <button type="submit" class="btn-outline-app btn-outline-danger">Hủy hồ sơ</button>
+      </form>
+    </div>
+
+    <!-- ====== Nhân viên quản lý: tiếp nhận hồ sơ ====== -->
+    <form th:if="${canReceive}" th:action="@{/registration/{id}/receive(id=${don.maDon})}" method="post" class="review-box">
+      <h3 class="section-sub">Tiếp nhận hồ sơ</h3>
+      <div class="field">
+        <label for="ghiChuTn">Ghi chú <span class="field-hint">(không bắt buộc)</span></label>
+        <textarea id="ghiChuTn" name="ghiChu" rows="2" maxlength="500"></textarea>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn-primary-app">Tiếp nhận hồ sơ</button>
+      </div>
+    </form>
+
+    <!-- ====== Nhân viên quản lý: yêu cầu bổ sung / chuyển trình duyệt ====== -->
+    <form th:if="${canReview}" th:action="@{/registration/{id}/forward(id=${don.maDon})}" method="post" class="review-box">
+      <h3 class="section-sub">Kiểm tra hồ sơ</h3>
+      <div class="field">
+        <label for="ghiChuNv">Ghi chú <span class="field-hint">(bắt buộc khi yêu cầu bổ sung)</span></label>
+        <textarea id="ghiChuNv" name="ghiChu" rows="3" maxlength="500" placeholder="VD: Vui lòng cập nhật lại số điện thoại liên hệ..."></textarea>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn-primary-app">Chuyển trình Ban quản lý duyệt</button>
+        <button type="submit" class="btn-outline-app btn-outline-danger"
+                th:formaction="@{/registration/{id}/request-more(id=${don.maDon})}">Yêu cầu bổ sung</button>
+      </div>
+    </form>
+
+    <!-- ====== Ban quản lý: phê duyệt / từ chối ====== -->
+    <form th:if="${canDecide}" th:action="@{/registration/{id}/approve(id=${don.maDon})}" method="post" class="review-box">
+      <h3 class="section-sub">Quyết định của Ban quản lý</h3>
+      <div class="field">
+        <label for="ghiChuBql">Ghi chú / lý do <span class="field-hint">(bắt buộc khi từ chối)</span></label>
+        <textarea id="ghiChuBql" name="ghiChu" rows="3" maxlength="500" placeholder="Nhập ghi chú hoặc lý do từ chối..."></textarea>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn-primary-app">Phê duyệt</button>
+        <button type="submit" class="btn-outline-app btn-outline-danger"
+                th:formaction="@{/registration/{id}/reject(id=${don.maDon})}">Từ chối</button>
+      </div>
+    </form>
+
+    <!-- ====== Đã duyệt: sang bước bố trí phòng ====== -->
+    <div class="review-box" th:if="${canPlace}">
+      <p>Hồ sơ đã được phê duyệt. Bước tiếp theo là bố trí phòng cho sinh viên.</p>
+      <a class="btn-primary-app" th:href="@{/room/list}">Đến trang bố trí phòng</a>
+    </div>
+  </div>
+
+  <!-- ====== Lịch sử xử lý ====== -->
+  <div class="card-box table-wrap">
+    <h2 class="section-title" style="padding: 8px 14px 0;">Lịch sử xử lý <small style="font-weight: 400;">(đăng ký, hợp đồng, trả / chuyển phòng)</small></h2>
+    <table class="data-table">
+      <thead><tr><th>Thời gian</th><th>Nhóm</th><th>Thao tác</th><th>Người thực hiện</th><th>Trạng thái sau đó</th><th>Ghi chú</th></tr></thead>
+      <tbody>
+        <tr th:each="ls : ${lichSu}">
+          <td th:text="${#temporals.format(ls.thoiGian, 'dd/MM/yyyy HH:mm')}">01/09/2026 08:00</td>
+          <td><small th:text="${ls.nhom}">Đăng ký</small></td>
+          <td th:text="${ls.hanhDong}">Gửi hồ sơ đăng ký</td>
+          <td th:text="${ls.nguoiXuLy} ?: '—'">sv001</td>
+          <td><span class="badge-app" th:classappend="${ls.badgeClass}" th:text="${ls.trangThaiLabel}">Chờ kiểm tra</span></td>
+          <td th:text="${ls.ghiChu} ?: '—'">—</td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(lichSu)}"><td colspan="6" class="empty-row">Chưa có lịch sử xử lý.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+</body>
+</html>

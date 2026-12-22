@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head>
+  <title>Trang chủ | Quản lý KTX</title>
+</head>
+<body>
+<main>
+  <div class="page-title">
+    <svg class="ic ic-lg"><use href="#i-home"/></svg>
+    <h1>Trang chủ</h1>
+  </div>
+
+  <div class="card-box welcome">
+    <div>
+      <h2>Xin chào, <span th:text="${currentUser.hoTen}">Nguyễn Văn An</span>!</h2>
+      <p>Bạn đang đăng nhập với vai trò <strong th:text="${currentUser.vaiTroLabel}">Sinh viên</strong>.</p>
+      <p th:if="${roleIntro != null and !roleIntro.isEmpty()}" th:text="${roleIntro}">Mô tả vai trò.</p>
+    </div>
+  </div>
+
+  <!-- Sinh viên: kết quả / tiến độ hồ sơ đăng ký KTX mới nhất -->
+  <div class="flash flash-info" style="margin-top: 20px;" th:if="${donMoiNhat != null}">
+    <strong th:text="'Hồ sơ đăng ký KTX #' + ${donMoiNhat.maDon} + ' (' + ${donMoiNhat.trangThaiLabel} + '):'">Hồ sơ đăng ký:</strong>
+    <span th:text="${donMoiNhat.thongBao}">Thông báo.</span>
+    <a th:href="@{/registration/{id}(id=${donMoiNhat.maDon})}">Xem chi tiết</a>
+  </div>
+
+  <!-- Sinh viên: có hợp đồng đang chờ xác nhận -->
+  <div class="flash flash-info" style="margin-top: 20px;" th:if="${hopDongChoXacNhan != null}">
+    <strong th:text="'Hợp đồng #' + ${hopDongChoXacNhan.maHopDong} + ' đang chờ ý kiến của bạn.'">Hợp đồng đang chờ ý kiến của bạn.</strong>
+    <a th:href="@{/contract/detail/{id}(id=${hopDongChoXacNhan.maHopDong})}">Xem và cho ý kiến</a>
+  </div>
+
+  <!-- Số liệu nhanh: chỉ Ban quản lý / Nhân viên quản lý -->
+  <div class="stat-row" th:if="${staffCount != null or studentCount != null or pendingCount != null}">
+    <a class="stat-card" th:if="${staffCount != null}" th:href="@{/staff}">
+      <span class="stat-num" th:text="${staffCount}">0</span><span>Nhân viên</span>
+    </a>
+    <a class="stat-card" th:if="${studentCount != null}" th:href="@{/student}">
+      <span class="stat-num" th:text="${studentCount}">0</span><span>Sinh viên</span>
+    </a>
+    <a class="stat-card" th:if="${pendingCount != null}" th:href="@{/registration(status=${pendingStatus})}">
+      <span class="stat-num" th:text="${pendingCount}">0</span><span th:text="${pendingLabel}">Hồ sơ chờ xử lý</span>
+    </a>
+    <a class="stat-card" th:if="${contractPendingCount != null}" th:href="@{/contract}">
+      <span class="stat-num" th:text="${contractPendingCount}">0</span><span>Hợp đồng chờ duyệt</span>
+    </a>
+  </div>
+
+  <!-- Lối tắt: tự sinh theo vai trò -->
+  <div class="shortcut-grid">
+    <th:block th:each="m : ${menus}" th:unless="${m.url == '/home'}">
+      <a class="shortcut" th:href="@{${m.url}}">
+        <span class="shortcut-icon"><svg class="ic ic-lg"><use th:href="'#' + ${m.icon}"/></svg></span>
+        <span th:text="${m.label}">Chức năng</span>
+        <small th:text="${m.description}">Mô tả chức năng</small>
+      </a>
+    </th:block>
+  </div>
+</main>
+</body>
+</html>

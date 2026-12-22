@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head>
+    <title>Soạn hợp đồng | Quản lý KTX</title>
+</head>
+<body>
+<main>
+    <div class="page-title">
+        <svg class="ic ic-lg"><use href="#i-file"/></svg>
+        <h1 th:text="${hopDong.maHopDong != null} ? 'Sửa hợp đồng #' + ${hopDong.maHopDong} : 'Soạn hợp đồng mới'">Lập hợp đồng mới</h1>
+        <span class="spacer"></span>
+        <a class="btn-outline-app" th:href="@{/contract}">← Quay lại</a>
+    </div>
+
+    <div class="flash flash-info">
+        Quy trình: lưu xong, hợp đồng được <strong>gửi xuống cho sinh viên</strong> để đồng ý ký hoặc gợi ý sửa đổi.
+        Khi sinh viên đồng ý, bạn <strong>lập hợp đồng chính thức</strong>, rồi <strong>Ban quản lý duyệt</strong> thì hợp đồng mới có hiệu lực.
+    </div>
+
+    <!-- Sinh viên đề nghị sửa / Ban quản lý từ chối: hiện lý do để nhân viên chỉnh lại -->
+    <div class="flash flash-error" th:if="${hopDong.maHopDong != null and hopDong.lyDo != null}">
+        <strong th:text="${hopDong.trangThai} + ':'">Sinh viên đề nghị sửa:</strong>
+        <span th:text="${hopDong.lyDo}">Lý do</span>
+        <span th:if="${hopDong.deXuatNgayBatDau != null or hopDong.deXuatNgayKetThuc != null}"
+              th:text="' — Thời hạn đề nghị: ' + (${hopDong.deXuatNgayBatDau != null} ? ${#temporals.format(hopDong.deXuatNgayBatDau, 'dd/MM/yyyy')} : 'giữ nguyên') + ' → ' + (${hopDong.deXuatNgayKetThuc != null} ? ${#temporals.format(hopDong.deXuatNgayKetThuc, 'dd/MM/yyyy')} : 'giữ nguyên')"></span>
+    </div>
+
+    <div class="card-box form-card">
+        <h2 class="section-title">Thông tin hợp đồng</h2>
+
+        <form th:action="@{/contract/save}" method="post" id="contractForm" onsubmit="return validateDates();">
+            <input type="hidden" name="maHopDong" th:if="${hopDong.maHopDong != null}" th:value="${hopDong.maHopDong}">
+
+            <!-- Lập mới: chọn sinh viên đã được bố trí phòng và chưa có hợp đồng -->
+            <th:block th:if="${hopDong.maHopDong == null}">
+                <div class="field">
+                    <label for="maSinhVien">Sinh viên <b class="req">*</b></label>
+                    <select id="maSinhVien" name="maSinhVien" required>
+                        <option value="">-- Chọn sinh viên đã được bố trí phòng --</option>
+                        <option th:each="u : ${ungVienList}" th:value="${u.sinhVien.maSinhVien}"
+                                th:text="${u.sinhVien.hoTen} + ' - ' + ${u.sinhVien.maSoSinhVien} + ' (' + ${u.tenPhong} + ')'"
+                                th:selected="${svChon != null and svChon == u.sinhVien.maSinhVien}"
+                                th:attr="data-phong=${u.maPhong}, data-gia=${u.giaThue}, data-bd=${u.ngayBatDau}, data-kt=${u.ngayKetThuc}">Nguyễn Văn An</option>
+                    </select>
+                    <p class="field-hint" style="margin: 6px 0 0;" th:if="${#lists.isEmpty(ungVienList)}">
+                        Hiện chưa có sinh viên nào đang lưu trú mà chưa có hợp đồng. Hãy bố trí phòng cho sinh viên trước.
+                    </p>
+                </div>
+                <div class="field">
+                    <label>Phòng</label>
+                    <input type="text" id="phongHienThi" readonly placeholder="Tự động theo phòng đã bố trí">
+                </div>
+            </th:block>
+
+            <!-- Sửa: sinh viên và phòng giữ nguyên -->
+            <th:block th:if="${hopDong.maHopDong != null}">
+                <div class="field">
+                    <label>Sinh viên</label>
+                    <input type="text" readonly th:value="${dong.tenSinhVien} + ' - ' + ${dong.maSoSinhVien}">
+                </div>
+                <div class="field">
+                    <label>Phòng</label>
+                    <input type="text" readonly th:value="${hopDong.maPhong}">
+                </div>
+            </th:block>
+
+            <div class="grid-2">
+                <div class="field">
+                    <label for="ngayBatDau">Ngày bắt đầu <b class="req">*</b></label>
+                    <input type="date" id="ngayBatDau" name="ngayBatDau" th:value="${hopDong.ngayBatDau}" required>
+                </div>
+                <div class="field">
+                    <label for="ngayKetThuc">Ngày kết thúc <b class="req">*</b></label>
+                    <input type="date" id="ngayKetThuc" name="ngayKetThuc" th:value="${hopDong.ngayKetThuc}" required>
+                </div>
+            </div>
+
+            <div class="field">
+                <label for="giaThue">Giá thuê (VNĐ) <b class="req">*</b></label>
+                <input type="number" id="giaThue" name="giaThue" th:value="${hopDong.giaThue != null} ? ${hopDong.giaThue.toBigInteger()} : ''"
+                       min="1" step="1" required placeholder="Tự điền theo loại phòng">
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn-primary-app" th:text="${hopDong.maHopDong != null} ? 'Lưu và gửi lại sinh viên' : 'Soạn hợp đồng và gửi sinh viên'">Soạn hợp đồng</button>
+                <a class="btn-outline-app" th:href="@{/contract}">Hủy</a>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            var sel = document.getElementById("maSinhVien");
+            if (sel) {
+                // Chọn sinh viên -> tự điền phòng, giá thuê và thời gian theo hồ sơ đã được bố trí
+                function dienThongTin() {
+                    var o = sel.options[sel.selectedIndex];
+                    document.getElementById("phongHienThi").value = o.dataset.phong || "";
+                    if (o.dataset.gia) document.getElementById("giaThue").value = Math.round(parseFloat(o.dataset.gia));
+                    if (o.dataset.bd) document.getElementById("ngayBatDau").value = o.dataset.bd;
+                    if (o.dataset.kt) document.getElementById("ngayKetThuc").value = o.dataset.kt;
+                }
+                sel.addEventListener("change", dienThongTin);
+                if (sel.value) dienThongTin();   // mở từ danh sách "chưa có hợp đồng" -> điền sẵn
+            }
+        });
+        function validateDates() {
+            var start = document.getElementById("ngayBatDau").value;
+            var end = document.getElementById("ngayKetThuc").value;
+            if (start && end && start >= end) {
+                alert("Ngày kết thúc phải sau ngày bắt đầu!");
+                return false;
+            }
+            return true;
+        }
+    </script>
+</main>
+</body>
+</html>

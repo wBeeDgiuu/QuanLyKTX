@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>Báo cáo - Thống kê | Quản lý KTX</title></head>
+<body>
+<main>
+  <div class="page-title">
+    <svg class="ic ic-lg"><use href="#i-chart"/></svg>
+    <h1 th:text="${laBanQuanLy} ? 'Báo cáo - Thống kê' : 'Báo cáo thu phí'">Báo cáo - Thống kê</h1>
+  </div>
+
+  <!-- ====================== TỔNG QUAN HỆ THỐNG (Ban quản lý) ====================== -->
+  <th:block th:if="${laBanQuanLy}">
+    <div class="kpi-grid">
+      <div class="kpi"><small>Tổng sinh viên</small><strong th:text="${tongSinhVien}">10</strong><span>tài khoản sinh viên trong hệ thống</span></div>
+      <div class="kpi"><small>Đã đăng ký KTX</small><strong th:text="${daDangKy}">9</strong>
+        <span th:text="'chưa đăng ký: ' + ${tongSinhVien - daDangKy}">chưa đăng ký: 1</span></div>
+      <div class="kpi kpi-success"><small>Đang lưu trú</small><strong th:text="${dangO}">9</strong><span>sinh viên đang ở trong phòng</span></div>
+      <div class="kpi"><small>Hợp đồng hiệu lực</small><strong th:text="${hopDongHieuLuc}">9</strong><span>gồm gia hạn / sắp hết hạn</span></div>
+    </div>
+
+    <div class="report-grid">
+      <div class="card-box chart-box">
+        <h2>Công suất phòng theo tòa nhà</h2>
+        <div class="table-wrap" style="padding:0;">
+          <table class="data-table">
+            <thead><tr><th>Tòa nhà</th><th class="money">Đang ở / Sức chứa</th><th>Lấp đầy</th></tr></thead>
+            <tbody>
+            <tr th:each="t : ${toaNha}">
+              <td><strong th:text="${t.ten}">Tòa nhà A</strong></td>
+              <td class="money" th:text="${t.dangO} + ' / ' + ${t.sucChua}">2 / 20</td>
+              <td style="min-width:140px;">
+                <div class="meter" th:classappend="${t.tyLe >= 90} ? 'meter-danger' : (${t.tyLe >= 70} ? 'meter-warning' : 'meter-success')">
+                  <i th:style="'width:' + ${t.tyLe} + '%'"></i></div>
+                <small class="muted" th:text="${t.tyLe} + '% · còn ' + ${t.conTrong} + ' chỗ'">10%</small>
+              </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(toaNha)}"><td colspan="3" class="empty-row">Chưa có tòa nhà.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card-box chart-box">
+        <h2>Đơn đăng ký theo trạng thái</h2>
+        <div class="chart-holder"><canvas id="chDon"></canvas></div>
+      </div>
+    </div>
+
+    <div class="report-grid cols-3">
+      <div class="card-box chart-box"><h2>Hợp đồng theo trạng thái</h2><div class="chart-holder short"><canvas id="chHopDong"></canvas></div></div>
+      <div class="card-box chart-box"><h2>Phản ánh bảo trì</h2><div class="chart-holder short"><canvas id="chBaoTri"></canvas></div>
+        <p class="muted" style="margin:10px 0 0;font-size:13px;">Tổng chi phí sửa chữa:
+          <strong th:text="${#numbers.formatDecimal(chiPhiBaoTri, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</strong></p></div>
+      <div class="card-box chart-box"><h2>Vi phạm nội quy theo mức độ</h2><div class="chart-holder short"><canvas id="chViPham"></canvas></div></div>
+    </div>
+
+    <div class="section-head"><svg class="ic ic-lg"><use href="#i-wallet"/></svg><h2>Thu phí</h2></div>
+  </th:block>
+
+  <!-- ====================== THU PHÍ THEO KỲ ====================== -->
+  <form class="card-box toolbar filter-form" method="get" th:action="@{/report}">
+    <label for="kyThu"><strong>Kỳ thu</strong></label>
+    <select id="kyThu" name="kyThu" onchange="this.form.submit()">
+      <option th:each="k : ${cacKy}" th:value="${k}" th:text="${k}" th:selected="${k == kyThu}">2025-09</option>
+    </select>
+    <noscript><button type="submit" class="btn-primary-app">Xem</button></noscript>
+    <span class="muted" style="margin-left:auto;">Số liệu tính đến hôm nay, không tính hóa đơn đã hủy</span>
+  </form>
+
+  <div class="kpi-grid">
+    <div class="kpi"><small>Tổng phải thu</small><strong th:text="${#numbers.formatDecimal(phaiThu, 0, 'COMMA', 0, 'POINT')}">0</strong>
+      <span th:text="${soHoaDon} + ' hóa đơn kỳ ' + ${kyThu}">0 hóa đơn</span></div>
+    <div class="kpi kpi-success"><small>Đã thu</small><strong th:text="${#numbers.formatDecimal(daThu, 0, 'COMMA', 0, 'POINT')}">0</strong>
+      <span th:text="'đạt ' + ${tyLeThu} + '% số phải thu'">0%</span></div>
+    <div class="kpi kpi-danger"><small>Còn nợ</small><strong th:text="${#numbers.formatDecimal(conNo, 0, 'COMMA', 0, 'POINT')}">0</strong>
+      <span>chưa thanh toán đủ</span></div>
+    <div class="kpi kpi-warning"><small>Giao dịch chờ xác nhận</small><strong th:text="${soGiaoDichCho}">0</strong>
+      <a th:href="@{/payment/nhanvien/choxacnhan}">Xử lý ngay</a></div>
+  </div>
+
+  <div class="report-grid">
+    <div class="card-box chart-box"><h2>Phải thu / đã thu theo kỳ (6 kỳ gần nhất)</h2>
+      <div class="chart-holder"><canvas id="chXuHuong"></canvas></div></div>
+    <div class="card-box chart-box"><h2>Hóa đơn theo trạng thái - kỳ <span th:text="${kyThu}">2025-09</span></h2>
+      <div class="chart-holder"><canvas id="chHoaDon"></canvas></div></div>
+  </div>
+
+  <div class="report-grid">
+    <div class="card-box chart-box"><h2>Cơ cấu khoản thu</h2>
+      <div class="chart-holder short"><canvas id="chKhoan"></canvas></div></div>
+    <div class="card-box chart-box"><h2>Đã thu theo phương thức</h2>
+      <div class="chart-holder short"><canvas id="chPhuongThuc"></canvas></div></div>
+  </div>
+
+  <div class="card-box table-wrap">
+    <h2 class="section-title" style="padding: 8px 14px 0;">Công nợ lớn nhất kỳ <span th:text="${kyThu}">2025-09</span></h2>
+    <table class="data-table">
+      <thead><tr><th>MSSV</th><th>Sinh viên</th><th>Hạn thanh toán</th><th>Trạng thái</th><th class="money">Còn nợ (đ)</th></tr></thead>
+      <tbody>
+      <tr th:each="c : ${congNo}">
+        <td th:text="${c.maSoSinhVien}">2001240001</td>
+        <td><strong th:text="${c.hoTen}">Nguyễn Văn An</strong></td>
+        <td th:text="${c.hanThanhToan}">20/09/2025</td>
+        <td><span class="badge-app" th:classappend="${c.trangThai == 'Quá hạn'} ? 'badge-danger' : 'badge-warning'" th:text="${c.trangThai}">Quá hạn</span></td>
+        <td class="money text-danger-app" th:text="${#numbers.formatDecimal(c.conNo, 0, 'COMMA', 0, 'POINT')}">0</td>
+      </tr>
+      <tr th:if="${#lists.isEmpty(congNo)}"><td colspan="5" class="empty-row">Không có công nợ trong kỳ này.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script th:inline="javascript">
+    (function () {
+      if (typeof Chart === 'undefined') return;
+      Chart.defaults.font.family = '"Segoe UI", system-ui, sans-serif';
+      Chart.defaults.color = '#6b7a99';
+      var PAL = ['#0d47a1', '#2e9e66', '#f0a030', '#d32f2f', '#7e57c2', '#26a6c9', '#8d99ae'];
+      var fmt = function (v) { return new Intl.NumberFormat('vi-VN').format(v); };
+
+      function doughnut(id, labels, data) {
+        var el = document.getElementById(id);
+        if (!el) return;
+        if (!data.length || data.every(function (v) { return v === 0; })) {
+          el.parentNode.innerHTML = '<p class="muted" style="text-align:center;padding-top:90px;">Chưa có dữ liệu</p>';
+          return;
+        }
+        new Chart(el, { type: 'doughnut',
+          data: { labels: labels, datasets: [{ data: data, backgroundColor: PAL, borderWidth: 2, borderColor: '#fff' }] },
+          options: { maintainAspectRatio: false, cutout: '58%', plugins: { legend: { position: 'right', labels: { boxWidth: 12 } } } } });
+      }
+
+      // ---- Thu phí
+      var xh = /*[[${xuHuong}]]*/ [];
+      new Chart(document.getElementById('chXuHuong'), { type: 'bar',
+        data: { labels: xh.map(function (x) { return x.ky; }),
+          datasets: [
+            { label: 'Phải thu', data: xh.map(function (x) { return x.phaiThu; }), backgroundColor: '#c5d8f7', borderRadius: 6 },
+            { label: 'Đã thu', data: xh.map(function (x) { return x.daThu; }), backgroundColor: '#0d47a1', borderRadius: 6 }] },
+        options: { maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { callback: fmt } } },
+          plugins: { tooltip: { callbacks: { label: function (c) { return c.dataset.label + ': ' + fmt(c.parsed.y) + ' đ'; } } } } } });
+
+      var hd = /*[[${hoaDonTheoTrangThai}]]*/ [];
+      doughnut('chHoaDon', hd.map(function (x) { return x.nhan; }), hd.map(function (x) { return x.soLuong; }));
+      var kh = /*[[${thuTheoKhoan}]]*/ [];
+      doughnut('chKhoan', kh.map(function (x) { return x.nhan; }), kh.map(function (x) { return x.soLuong; }));
+      var pt = /*[[${thuTheoPhuongThuc}]]*/ [];
+      doughnut('chPhuongThuc', pt.map(function (x) { return x.nhan; }), pt.map(function (x) { return x.soLuong; }));
+
+      // ---- Toàn hệ thống (chỉ Ban quản lý)
+      var banQuanLy = /*[[${laBanQuanLy}]]*/ false;
+      if (banQuanLy) {
+        var d = /*[[${donTheoTrangThai}]]*/ [], h = /*[[${hopDongTheoTrangThai}]]*/ [],
+            b = /*[[${baoTri}]]*/ [], v = /*[[${viPham}]]*/ [];
+        var L = function (a) { return a.map(function (x) { return x.nhan; }); },
+            N = function (a) { return a.map(function (x) { return x.soLuong; }); };
+        doughnut('chDon', L(d), N(d));
+        doughnut('chHopDong', L(h), N(h));
+        doughnut('chBaoTri', L(b), N(b));
+        doughnut('chViPham', L(v), N(v));
+      }
+    })();
+  </script>
+</main>
+</body>
+</html>

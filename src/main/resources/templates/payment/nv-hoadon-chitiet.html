@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>Chi tiết hóa đơn | Quản lý KTX</title></head>
+<body>
+<main>
+  <div class="page-title">
+    <svg class="ic ic-lg"><use href="#i-wallet"/></svg>
+    <h1>Hóa đơn #<span th:text="${hoaDon.maHoaDon}">1</span></h1>
+    <span class="badge-app" th:classappend="${hoaDon.trangThai.badgeClass}" th:text="${hoaDon.trangThai.nhan}">Chưa thanh toán</span>
+    <span class="spacer"></span>
+    <a class="btn-outline-app" th:href="@{/payment/nhanvien/hoadon}">← Danh sách</a>
+  </div>
+
+  <div class="card-box">
+    <div class="bill-head">
+      <div><small>Sinh viên</small><strong th:text="${tenSv[hoaDon.maSinhVien]} ?: ('SV #' + ${hoaDon.maSinhVien})">Nguyễn Văn An</strong></div>
+      <div><small>Kỳ thu</small><strong th:text="${hoaDon.kyThu}">2026-11</strong></div>
+      <div><small>Ngày lập</small><strong th:text="${#temporals.format(hoaDon.ngayLap, 'dd/MM/yyyy')}">05/11/2026</strong></div>
+      <div><small>Hạn thanh toán</small><strong th:text="${#temporals.format(hoaDon.hanThanhToan, 'dd/MM/yyyy')}">20/11/2026</strong></div>
+      <div th:if="${hoaDon.maHopDong}"><small>Hợp đồng</small><strong th:text="'#' + ${hoaDon.maHopDong}">#1</strong></div>
+    </div>
+    <p class="field-hint" th:if="${hoaDon.ghiChu}" th:text="${hoaDon.ghiChu}" style="margin:8px 0 0;"></p>
+  </div>
+
+  <div class="card-box table-wrap">
+    <h2 class="section-title" style="padding: 8px 14px 0;">Chi tiết các khoản</h2>
+    <table class="data-table">
+      <thead><tr><th>Khoản</th><th>Mô tả</th><th class="money">SL</th><th class="money">Đơn giá</th><th class="money">Thành tiền</th></tr></thead>
+      <tbody>
+      <tr th:each="c : ${hoaDon.chiTiet}">
+        <td th:text="${c.loaiKhoan.nhan}">Tiền phòng</td><td th:text="${c.moTa} ?: '—'">—</td>
+        <td class="money" th:text="${#numbers.formatDecimal(c.soLuong, 0, 'COMMA', 0, 'POINT')}">1</td>
+        <td class="money" th:text="${#numbers.formatDecimal(c.donGia, 0, 'COMMA', 0, 'POINT')}">0</td>
+        <td class="money" th:text="${#numbers.formatDecimal(c.thanhTien, 0, 'COMMA', 0, 'POINT')}">0</td>
+      </tr>
+      <tr class="total-row"><td colspan="4" class="money">Tổng tiền</td>
+        <td class="money" th:text="${#numbers.formatDecimal(hoaDon.tongTien, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</td></tr>
+      <tr class="total-row"><td colspan="4" class="money">Còn nợ</td>
+        <td class="money text-danger-app" th:text="${#numbers.formatDecimal(conNo, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card-box table-wrap">
+    <h2 class="section-title" style="padding: 8px 14px 0;">Lịch sử thanh toán</h2>
+    <table class="data-table">
+      <thead><tr><th>Mã GD</th><th>Thời gian</th><th>Phương thức</th><th class="money">Số tiền</th><th>Trạng thái</th><th class="col-actions"></th></tr></thead>
+      <tbody>
+      <tr th:each="t : ${thanhToans}">
+        <td><strong th:text="'#' + ${t.maThanhToan}">#1</strong></td>
+        <td th:text="${#temporals.format(t.ngayThanhToan, 'dd/MM/yyyy HH:mm')}">01/11/2026 09:00</td>
+        <td th:text="${t.phuongThuc.nhan}">Tiền mặt</td>
+        <td class="money" th:text="${#numbers.formatDecimal(t.soTien, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</td>
+        <td><span class="badge-app" th:classappend="${t.trangThai.badgeClass}" th:text="${t.trangThai.nhan}">Thành công</span></td>
+        <td class="col-actions">
+          <a th:if="${t.trangThai.name() == 'THANH_CONG'}" class="btn-outline-app" th:href="@{/payment/nhanvien/bienlai/{id}(id=${t.maThanhToan})}">Biên lai</a>
+          <a th:if="${t.trangThai.name() == 'CHO_XAC_NHAN'}" class="btn-outline-app" th:href="@{/payment/nhanvien/choxacnhan}">Xử lý</a>
+        </td>
+      </tr>
+      <tr th:if="${#lists.isEmpty(thanhToans)}"><td colspan="6" class="empty-row">Chưa có giao dịch.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <form th:if="${hoaDon.trangThai.name() != 'DA_HUY'}" class="card-box" method="post"
+        th:action="@{/payment/nhanvien/hoadon/{id}/huy(id=${hoaDon.maHoaDon})}" onsubmit="return confirm('Hủy hóa đơn này?');">
+    <h2 class="section-title">Hủy hóa đơn</h2>
+    <p class="field-hint">Chỉ hủy được khi hóa đơn chưa có giao dịch thanh toán.</p>
+    <div class="pay-form" style="grid-template-columns: 1fr auto;">
+      <div class="field"><label for="lyDo">Lý do hủy</label><input id="lyDo" type="text" name="lyDo" maxlength="200" placeholder="Nhập lý do..."></div>
+      <button class="btn-outline-app btn-outline-danger" type="submit" style="padding:11px 18px;">Hủy hóa đơn</button>
+    </div>
+  </form>
+</main>
+</body>
+</html>

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head>
+    <title>Chi tiết hợp đồng | Quản lý KTX</title>
+</head>
+<body>
+<main>
+    <div class="page-title">
+        <svg class="ic ic-lg"><use href="#i-file"/></svg>
+        <h1 th:text="'Hợp đồng #' + ${hopDong.maHopDong}">Hợp đồng #1</h1>
+        <span class="spacer"></span>
+        <a class="btn-outline-app" th:href="@{/contract}">← Quay lại</a>
+    </div>
+
+    <!-- Sinh viên: hợp đồng đang chờ ý kiến -->
+    <div class="flash flash-info" th:if="${canConfirm}">
+        Nhân viên quản lý đã soạn hợp đồng này và gửi xuống để hỏi ý kiến bạn. Vui lòng xem kỹ nội dung rồi chọn
+        <strong>đồng ý ký hợp đồng</strong>, hoặc <strong>đề nghị sửa đổi</strong> kèm lý do.
+        Hợp đồng chỉ được lập chính thức sau khi bạn đồng ý, rồi Ban quản lý duyệt mới có hiệu lực.
+    </div>
+    <div class="flash flash-info" th:if="${laSinhVien and hopDong.sinhVienDongY}">
+        Bạn đã đồng ý ký hợp đồng này. Đang chờ nhân viên quản lý lập hợp đồng chính thức.
+    </div>
+    <div class="flash flash-info" th:if="${laSinhVien and hopDong.sinhVienDeNghiSua}">
+        Bạn đã đề nghị sửa đổi. Đang chờ nhân viên quản lý chỉnh sửa và gửi lại cho bạn xem xét.
+    </div>
+
+    <!-- Nhân viên quản lý: việc cần làm -->
+    <div class="flash flash-info" th:if="${canIssue}">
+        Sinh viên đã <strong>đồng ý ký</strong> hợp đồng này. Hãy lập hợp đồng chính thức để chuyển Ban quản lý duyệt.
+    </div>
+    <div class="flash flash-error" th:if="${canEdit and hopDong.sinhVienDeNghiSua}">
+        <strong>Sinh viên đề nghị sửa:</strong> <span th:text="${hopDong.lyDo}">Lý do</span>
+        <span th:if="${hopDong.deXuatNgayBatDau != null or hopDong.deXuatNgayKetThuc != null}"
+              th:text="' — Thời hạn đề nghị: ' + (${hopDong.deXuatNgayBatDau != null} ? ${#temporals.format(hopDong.deXuatNgayBatDau, 'dd/MM/yyyy')} : 'giữ nguyên') + ' → ' + (${hopDong.deXuatNgayKetThuc != null} ? ${#temporals.format(hopDong.deXuatNgayKetThuc, 'dd/MM/yyyy')} : 'giữ nguyên')"></span>
+        — hãy sửa hợp đồng rồi gửi lại cho sinh viên.
+    </div>
+
+    <div class="card-box">
+        <h2 class="section-title">Thông tin hợp đồng</h2>
+        <dl class="info-list">
+            <dt>Trạng thái</dt>
+            <dd><span class="badge-app" th:classappend="${hopDong.badgeClass}" th:text="${hopDong.trangThai}">Hiệu lực</span></dd>
+            <dt>Sinh viên</dt><dd th:text="${dong.tenSinhVien} + ' (' + ${dong.maSoSinhVien} + ')'">Nguyễn Văn An (2001240001)</dd>
+            <dt>Phòng</dt><dd th:text="${hopDong.maPhong}">A101</dd>
+            <dt>Ngày bắt đầu</dt><dd th:text="${#temporals.format(hopDong.ngayBatDau, 'dd/MM/yyyy')}">01/09/2025</dd>
+            <dt>Ngày kết thúc</dt><dd th:text="${#temporals.format(hopDong.ngayKetThuc, 'dd/MM/yyyy')}">31/08/2026</dd>
+            <dt>Giá thuê</dt><dd th:text="${#numbers.formatDecimal(hopDong.giaThue, 0, 'COMMA', 0, 'POINT') + ' đ'}">3,500,000 đ</dd>
+            <dt th:if="${hopDong.ngayLap != null}">Ngày lập</dt>
+            <dd th:if="${hopDong.ngayLap != null}" th:text="${#temporals.format(hopDong.ngayLap, 'dd/MM/yyyy')} + (${hopDong.nguoiLap != null} ? ' – bởi ' + ${hopDong.nguoiLap} : '')">01/09/2025</dd>
+            <dt th:if="${hopDong.deXuatNgayBatDau != null or hopDong.deXuatNgayKetThuc != null}">Thời hạn sinh viên đề nghị</dt>
+            <dd th:if="${hopDong.deXuatNgayBatDau != null or hopDong.deXuatNgayKetThuc != null}"
+                th:text="(${hopDong.deXuatNgayBatDau != null} ? ${#temporals.format(hopDong.deXuatNgayBatDau, 'dd/MM/yyyy')} : 'giữ nguyên') + ' → ' + (${hopDong.deXuatNgayKetThuc != null} ? ${#temporals.format(hopDong.deXuatNgayKetThuc, 'dd/MM/yyyy')} : 'giữ nguyên')">01/09/2025 → 31/08/2026</dd>
+            <dt th:if="${hopDong.lyDo != null}">Lý do</dt>
+            <dd th:if="${hopDong.lyDo != null}" th:text="${hopDong.lyDo}">Lý do</dd>
+        </dl>
+
+        <!-- ====== Nhân viên quản lý: sửa khi chưa được hai bên đồng ý ====== -->
+        <div class="form-actions" th:if="${canEdit or canIssue or canDelete}">
+            <a class="btn-primary-app" th:if="${canEdit}" th:href="@{/contract/edit/{id}(id=${hopDong.maHopDong})}"
+               th:text="${hopDong.sinhVienDeNghiSua} ? 'Sửa hợp đồng theo đề nghị' : 'Sửa hợp đồng'">Sửa hợp đồng</a>
+            <!-- Sinh viên đã đồng ý -> nhân viên lập hợp đồng chính thức, chuyển Ban quản lý duyệt -->
+            <form th:if="${canIssue}" th:action="@{/contract/{id}/issue(id=${hopDong.maHopDong})}" method="post" class="inline-form"
+                  onsubmit="return confirm('Lập hợp đồng chính thức và chuyển Ban quản lý duyệt?');">
+                <button type="submit" class="btn-primary-app">Lập hợp đồng chính thức</button>
+            </form>
+            <form th:if="${canDelete}" th:action="@{/contract/delete/{id}(id=${hopDong.maHopDong})}" method="post" class="inline-form"
+                  onsubmit="return confirm('Bạn có chắc chắn muốn xóa hợp đồng này không?');">
+                <button type="submit" class="btn-outline-app btn-outline-danger">Xóa</button>
+            </form>
+        </div>
+
+        <!-- ====== Sinh viên: đồng ý ký hợp đồng hoặc đề nghị sửa đổi (bắt buộc lý do) ====== -->
+        <form th:if="${canConfirm}" th:action="@{/contract/{id}/confirm(id=${hopDong.maHopDong})}" method="post" class="review-box">
+            <h3 class="section-sub">Ý kiến của bạn</h3>
+            <div class="field">
+                <label for="lyDoSv">Lý do đề nghị sửa <span class="field-hint">(bắt buộc khi đề nghị sửa đổi)</span></label>
+                <textarea id="lyDoSv" name="lyDo" rows="3" maxlength="500" placeholder="VD: Em muốn thời hạn kết thúc là 31/12 theo đúng đăng ký của em..."></textarea>
+            </div>
+            <div class="grid-2">
+                <div class="field">
+                    <label for="dxBd">Ngày bắt đầu đề nghị <span class="field-hint">(không bắt buộc)</span></label>
+                    <input type="date" id="dxBd" name="deXuatNgayBatDau">
+                </div>
+                <div class="field">
+                    <label for="dxKt">Ngày kết thúc đề nghị <span class="field-hint">(không bắt buộc)</span></label>
+                    <input type="date" id="dxKt" name="deXuatNgayKetThuc">
+                </div>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn-primary-app"
+                        onclick="return confirm('Bạn đồng ý ký hợp đồng này?');">Đồng ý ký hợp đồng</button>
+                <button type="submit" class="btn-outline-app btn-outline-danger"
+                        th:formaction="@{/contract/{id}/suggest(id=${hopDong.maHopDong})}"
+                        onclick="var t=document.getElementById('lyDoSv'); if(!t.value.trim()){alert('Vui lòng nhập lý do đề nghị sửa.'); t.focus(); return false;} return true;">Đề nghị sửa đổi</button>
+            </div>
+        </form>
+
+        <!-- ====== Ban quản lý: duyệt / từ chối (từ chối bắt buộc lý do) ====== -->
+        <form th:if="${canApprove}" th:action="@{/contract/{id}/approve(id=${hopDong.maHopDong})}" method="post" class="review-box">
+            <h3 class="section-sub">Quyết định của Ban quản lý</h3>
+            <p class="field-hint">Sinh viên đã đồng ý ký và nhân viên quản lý đã lập hợp đồng chính thức. Duyệt để hợp đồng có hiệu lực.</p>
+            <div class="field">
+                <label for="lyDoBql">Lý do <span class="field-hint">(bắt buộc khi từ chối)</span></label>
+                <textarea id="lyDoBql" name="lyDo" rows="3" maxlength="500" placeholder="Nhập lý do từ chối..."></textarea>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn-primary-app">Duyệt hợp đồng</button>
+                <button type="submit" class="btn-outline-app btn-outline-danger"
+                        th:formaction="@{/contract/{id}/reject(id=${hopDong.maHopDong})}"
+                        onclick="var t=document.getElementById('lyDoBql'); if(!t.value.trim()){alert('Vui lòng nhập lý do từ chối.'); t.focus(); return false;} return true;">Từ chối</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- ====== Lịch sử xử lý của hợp đồng ====== -->
+    <div class="card-box table-wrap">
+        <h2 class="section-title" style="padding: 8px 14px 0;">Lịch sử xử lý</h2>
+        <table class="data-table">
+            <thead><tr><th>Thời gian</th><th>Thao tác</th><th>Người thực hiện</th><th>Trạng thái sau đó</th><th>Ghi chú</th></tr></thead>
+            <tbody>
+            <tr th:each="ls : ${lichSu}">
+                <td th:text="${#temporals.format(ls.thoiGian, 'dd/MM/yyyy HH:mm')}">01/09/2026 08:00</td>
+                <td th:text="${ls.hanhDong}">Nhân viên soạn hợp đồng</td>
+                <td th:text="${ls.nguoiXuLy} ?: '—'">nv01</td>
+                <td><span class="badge-app" th:classappend="${ls.badgeClass}" th:text="${ls.trangThaiLabel}">Chờ sinh viên xác nhận</span></td>
+                <td style="max-width: 320px;" th:text="${ls.ghiChu} ?: '—'">—</td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(lichSu)}"><td colspan="5" class="empty-row">Chưa có lịch sử xử lý.</td></tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

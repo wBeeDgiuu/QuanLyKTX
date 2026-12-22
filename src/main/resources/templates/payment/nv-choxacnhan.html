@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>Chờ xác nhận | Quản lý KTX</title></head>
+<body>
+<main>
+  <div class="page-title">
+    <svg class="ic ic-lg"><use href="#i-check"/></svg>
+    <h1>Giao dịch chờ xác nhận</h1>
+    <span class="spacer"></span>
+    <a class="btn-outline-app" th:href="@{/payment/nhanvien/hoadon}">← Danh sách hóa đơn</a>
+  </div>
+  <div class="card-box table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Mã GD</th><th>Hóa đơn</th><th>Sinh viên</th><th>Thời gian</th><th>Phương thức</th><th class="money">Số tiền</th><th class="col-actions">Quyết định</th></tr></thead>
+      <tbody>
+      <tr th:each="t : ${thanhToans}">
+        <td><strong th:text="'#' + ${t.maThanhToan}">#1</strong></td>
+        <td><a th:href="@{/payment/nhanvien/hoadon/{id}(id=${t.hoaDon.maHoaDon})}" th:text="'#' + ${t.hoaDon.maHoaDon}">#1</a></td>
+        <td th:text="${tenSv[t.hoaDon.maSinhVien]} ?: ('SV #' + ${t.hoaDon.maSinhVien})">Nguyễn Văn An</td>
+        <td th:text="${#temporals.format(t.ngayThanhToan, 'dd/MM/yyyy HH:mm')}">01/11/2026 09:00</td>
+        <td th:text="${t.phuongThuc.nhan}">Tiền mặt</td>
+        <td class="money" th:text="${#numbers.formatDecimal(t.soTien, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</td>
+        <td class="col-actions">
+          <form class="inline-form" method="post" th:action="@{/payment/nhanvien/thanhtoan/{id}/xacnhan(id=${t.maThanhToan})}">
+            <button class="btn-primary-app" style="padding:7px 14px;font-size:13px;">Xác nhận</button></form>
+          <form class="inline-form" method="post" th:action="@{/payment/nhanvien/thanhtoan/{id}/tuchoi(id=${t.maThanhToan})}"
+                onsubmit="return confirm('Từ chối giao dịch này?');">
+            <button class="btn-outline-app btn-outline-danger">Từ chối</button></form>
+        </td>
+      </tr>
+      <tr th:if="${#lists.isEmpty(thanhToans)}"><td colspan="7" class="empty-row">Không có giao dịch nào đang chờ xác nhận.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>Chi tiết hóa đơn | Quản lý KTX</title></head>
+<body>
+<main>
+  <div class="page-title">
+    <svg class="ic ic-lg"><use href="#i-wallet"/></svg>
+    <h1>Hóa đơn #<span th:text="${hoaDon.maHoaDon}">1</span></h1>
+    <span class="badge-app" th:classappend="${hoaDon.trangThai.badgeClass}" th:text="${hoaDon.trangThai.nhan}">Chưa thanh toán</span>
+    <span class="spacer"></span>
+    <a class="btn-outline-app" th:href="@{/payment/sinhvien/hoadon}">← Hóa đơn của tôi</a>
+  </div>
+
+  <div class="card-box">
+    <div class="bill-head">
+      <div><small>Kỳ thu</small><strong th:text="${hoaDon.kyThu}">2026-11</strong></div>
+      <div><small>Ngày lập</small><strong th:text="${#temporals.format(hoaDon.ngayLap, 'dd/MM/yyyy')}">05/11/2026</strong></div>
+      <div><small>Hạn thanh toán</small><strong th:text="${#temporals.format(hoaDon.hanThanhToan, 'dd/MM/yyyy')}">20/11/2026</strong></div>
+    </div>
+    <p class="field-hint" th:if="${hoaDon.ghiChu}" th:text="${hoaDon.ghiChu}" style="margin:8px 0 0;"></p>
+  </div>
+
+  <div class="card-box table-wrap">
+    <h2 class="section-title" style="padding: 8px 14px 0;">Chi tiết các khoản</h2>
+    <table class="data-table">
+      <thead><tr><th>Khoản</th><th>Mô tả</th><th class="money">SL</th><th class="money">Đơn giá</th><th class="money">Thành tiền</th></tr></thead>
+      <tbody>
+      <tr th:each="c : ${hoaDon.chiTiet}">
+        <td th:text="${c.loaiKhoan.nhan}">Tiền phòng</td><td th:text="${c.moTa} ?: '—'">—</td>
+        <td class="money" th:text="${#numbers.formatDecimal(c.soLuong, 0, 'COMMA', 0, 'POINT')}">1</td>
+        <td class="money" th:text="${#numbers.formatDecimal(c.donGia, 0, 'COMMA', 0, 'POINT')}">0</td>
+        <td class="money" th:text="${#numbers.formatDecimal(c.thanhTien, 0, 'COMMA', 0, 'POINT')}">0</td>
+      </tr>
+      <tr class="total-row"><td colspan="4" class="money">Tổng tiền</td>
+        <td class="money" th:text="${#numbers.formatDecimal(hoaDon.tongTien, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</td></tr>
+      <tr class="total-row"><td colspan="4" class="money">Còn nợ</td>
+        <td class="money text-danger-app" th:text="${#numbers.formatDecimal(conNo, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <form th:if="${conNo.signum() > 0 and hoaDon.trangThai.name() != 'DA_HUY'}" class="card-box"
+        th:action="@{/payment/sinhvien/hoadon/{id}/thanhtoan(id=${hoaDon.maHoaDon})}" method="post">
+    <h2 class="section-title">Thanh toán</h2>
+    <p class="field-hint">Giao dịch sẽ được nhân viên thu phí xác nhận. Biên lai được lập sau khi xác nhận.</p>
+    <div class="pay-form">
+      <div class="field"><label for="soTien">Số tiền (đ)</label>
+        <input id="soTien" type="number" step="any" min="1" name="soTien" th:value="${conNo}" required></div>
+      <div class="field"><label for="phuongThuc">Phương thức</label>
+        <select id="phuongThuc" name="phuongThuc">
+          <option th:each="p : ${phuongThucs}" th:value="${p}" th:text="${p.nhan}">Tiền mặt</option>
+        </select></div>
+      <button class="btn-primary-app" type="submit">Gửi thanh toán</button>
+    </div>
+  </form>
+
+  <div class="card-box table-wrap">
+    <h2 class="section-title" style="padding: 8px 14px 0;">Lịch sử thanh toán</h2>
+    <table class="data-table">
+      <thead><tr><th>Thời gian</th><th>Phương thức</th><th class="money">Số tiền</th><th>Trạng thái</th><th class="col-actions"></th></tr></thead>
+      <tbody>
+      <tr th:each="t : ${thanhToans}">
+        <td th:text="${#temporals.format(t.ngayThanhToan, 'dd/MM/yyyy HH:mm')}">01/11/2026 09:00</td>
+        <td th:text="${t.phuongThuc.nhan}">Tiền mặt</td>
+        <td class="money" th:text="${#numbers.formatDecimal(t.soTien, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</td>
+        <td><span class="badge-app" th:classappend="${t.trangThai.badgeClass}" th:text="${t.trangThai.nhan}">Thành công</span></td>
+        <td class="col-actions"><a th:if="${t.trangThai.name() == 'THANH_CONG'}" class="btn-outline-app"
+             th:href="@{/payment/sinhvien/bienlai/{id}(id=${t.maThanhToan})}">Biên lai</a></td>
+      </tr>
+      <tr th:if="${#lists.isEmpty(thanhToans)}"><td colspan="5" class="empty-row">Chưa có giao dịch.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+</body>
+</html>
